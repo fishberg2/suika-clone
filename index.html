@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🍉 Suika Game Clone</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* --- THEME DEFINITIONS --- */
+        :root {
+            /* LIGHT MODE */
+            --bg-color: #F0F4F8; /* Light gray-blue background */
+            --text-color: #334E68; /* Dark blue text */
+            --bucket-container-color: #FFFFFF; /* White container */
+            --border-color: #BCCFD8; /* Soft blue border */
+            --preview-bg: #E8F0FE; /* Very light blue background */
+            --canvas-bg: linear-gradient(to bottom, #E6F3FF, #D1E9FF); /* Subtle blue gradient */
+            --score-bg: #FFD54F; /* Soft Yellow for score */
+            --score-text: #334E68;
+            --button-bg: #7986CB; /* Soft lavender */
+            --button-shadow: #4C59A4; /* Darker 3D shadow */
+            --title-color: #FF7043; /* Bright Coral accent */
+            --danger-color: #E53935;
+            --shadow-color: rgba(0, 0, 0, 0.2);
+            --overlay-bg: rgba(45, 62, 80, 0.95);
+            --overlay-text: #FFEB3B;
+            
+            font-family: 'Inter', sans-serif;
+            color: var(--text-color);
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode {
+            /* DARK MODE OVERRIDES */
+            --bg-color: #1A1A2E; 
+            --text-color: #EAEAEA; 
+            --bucket-container-color: #2C394B; 
+            --border-color: #47586B; 
+            --preview-bg: #3C4B5E; 
+            --canvas-bg: linear-gradient(to bottom, #101826, #1A283C); 
+            --score-bg: #C5913D;
+            --score-text: #1A1A2E;
+            --button-bg: #5D5FEF;
+            --button-shadow: #393B9F;
+            --title-color: #FFEB3B;
+            --danger-color: #FF4500;
+            --shadow-color: rgba(255, 255, 255, 0.1);
+            --overlay-bg: rgba(0, 0, 0, 0.9);
+            --overlay-text: #8A2BE2;
+        }
+
+        /* --- BASE STYLES --- */
+        body {
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            box-sizing: border-box;
+            overflow: auto;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Main App Container */
+        #app {
+            background-color: var(--bucket-container-color);
+            border: 8px solid var(--border-color);
+            border-radius: 24px; 
+            box-shadow: 0 12px 40px var(--shadow-color);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            width: 100%;
+            max-width: 480px; 
+            transition: background-color 0.3s, border-color 0.3s, box-shadow 0.3s;
+        }
+
+        /* Header and Info */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 5px;
+        }
+        
+        .controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .title {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: var(--title-color); 
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.1);
+            margin: 0;
+        }
+
+        .score-box {
+            background: var(--score-bg); 
+            color: var(--score-text);
+            padding: 8px 15px;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            font-weight: 900;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1) inset;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Canvas Container & Styling */
+        .canvas-container {
+            position: relative;
+            overflow: hidden;
+            border: 4px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.15);
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        #gameCanvas {
+            display: block;
+            background: var(--canvas-bg); 
+            touch-action: none;
+            border-radius: 12px;
+            transition: background 0.3s;
+        }
+
+        /* Next Fruit Preview - ALIGNED RIGHT */
+        .next-fruit-display {
+            display: flex;
+            justify-content: space-between; /* Aligns content to left/right */
+            align-items: center;
+            padding: 10px 20px; 
+            background: var(--preview-bg); 
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-color);
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .next-fruit-preview {
+            /* Styling for visual fruit representation */
+            border-radius: 50%;
+            border: 3px solid var(--bucket-container-color);
+            box-shadow: 0 2px 5px var(--shadow-color);
+            transition: box-shadow 0.3s, border-color 0.3s;
+        }
+
+        /* Game Over Overlay */
+        #gameOverOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--overlay-bg); 
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            border-radius: 12px;
+            z-index: 100;
+            color: white;
+            padding: 20px;
+        }
+
+        #gameOverOverlay h2 {
+            font-size: 3.5rem;
+            color: var(--overlay-text); 
+            margin-bottom: 10px;
+            animation: pulse 1s infinite alternate;
+        }
+
+        #gameOverOverlay p {
+            font-size: 1.8rem;
+            margin-bottom: 30px;
+            font-weight: 700;
+        }
+
+        /* Button Styling */
+        .restart-button, .mode-toggle-button {
+            background-color: var(--button-bg); 
+            color: white;
+            border: none;
+            font-weight: 900;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s, box-shadow 0.2s;
+        }
+        
+        .restart-button {
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1.3rem;
+            box-shadow: 0 4px 0 var(--button-shadow); 
+        }
+
+        .restart-button:hover {
+            filter: brightness(1.1);
+        }
+
+        .restart-button:active {
+            transform: translateY(4px); 
+            box-shadow: 0 0 0 var(--button-shadow);
+        }
+        
+        .mode-toggle-button {
+            width: 40px;
+            height: 40px;
+            font-size: 1.5rem;
+            border-radius: 50%;
+            background: var(--score-bg);
+            color: var(--score-text);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            line-height: 1;
+            padding: 0;
+            /* Override 3D button styling for a cleaner toggle look */
+            box-shadow: 0 2px 5px var(--shadow-color);
+        }
+        
+        .mode-toggle-button:hover {
+            opacity: 0.8;
+        }
+        
+        /* LLM Analysis Specific Styles */
+        .analysis-area {
+            width: 90%;
+            margin: 20px auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .llm-button {
+            padding: 12px 25px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            margin-bottom: 15px;
+            background-color: var(--title-color); /* Bright Coral accent */
+            box-shadow: 0 4px 0 #D35400; /* Darker accent shadow */
+            color: white;
+            font-weight: 700;
+            border: none;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s, box-shadow 0.2s;
+        }
+        
+        .llm-button:hover {
+            filter: brightness(1.1);
+        }
+        
+        .llm-button:active {
+            transform: translateY(4px); 
+            box-shadow: 0 0 0 #D35400;
+        }
+        
+        .loading-spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid var(--overlay-text);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+            display: inline-block;
+        }
+        
+        .analysis-output {
+            background-color: rgba(255, 255, 255, 0.15);
+            padding: 15px;
+            border-radius: 12px;
+            max-height: 200px;
+            overflow-y: auto;
+            text-align: left;
+            font-size: 1rem;
+            line-height: 1.4;
+            color: white;
+            opacity: 1;
+            transition: opacity 0.5s;
+        }
+
+        .analysis-output.hidden {
+            display: none;
+            opacity: 0;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Utility margin class */
+        .mt-4 {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div class="header">
+        <h1 class="title">Suika Clone</h1>
+        <div class="controls">
+            <button id="themeToggle" class="mode-toggle-button">🌙</button>
+            <div class="score-box">Score: <span id="scoreValue">0</span></div>
+        </div>
+    </div>
+
+    <div class="next-fruit-display">
+        Next Fruit:
+        <div id="nextFruitPreview" class="next-fruit-preview"></div>
+    </div>
+
+    <div class="canvas-container">
+        <canvas id="gameCanvas" width="400" height="550"></canvas>
+        
+        <div id="gameOverOverlay">
+            <h2>GAME OVER</h2>
+            <p>Final Score: <span id="finalScore">0</span></p>
+            
+            <div id="analysisArea" class="analysis-area">
+                <button id="analyzeButton" class="llm-button">
+                    ✨ Get Strategy Critique
+                </button>
+                <div id="analysisOutput" class="analysis-output hidden">
+                    <!-- LLM output goes here -->
+                </div>
+            </div>
+
+            <button class="restart-button mt-4" onclick="window.gameInstance.initGame()">Restart Game</button>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    // --- API Configuration ---
+    const API_KEY = ""; // Canvas environment provides this if needed
+    const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${API_KEY}`;
+
+    // --- Configuration Constants ---
+    const FRUIT_DATA = [
+        { type: 0, name: "Cherry", radius: 15, color: "#E57373", score: 1 },
+        { type: 1, name: "Strawberry", radius: 22, color: "#F48FB1", score: 3 },
+        { type: 2, name: "Grape", radius: 30, color: "#9575CD", score: 6 },
+        { type: 3, name: "Orange", radius: 37, color: "#FFB74D", score: 10 },
+        { type: 4, name: "Apple", radius: 45, color: "#EF5350", score: 15 },
+        { type: 5, name: "Pear", radius: 52, color: "#AED581", score: 21 },
+        { type: 6, name: "Peach", radius: 60, color: "#FF8A65", score: 28 },
+        { type: 7, name: "Pineapple", radius: 67, color: "#FFD54F", score: 36 },
+        { type: 8, name: "Melon", radius: 75, color: "#4DD0E1", score: 45 },
+        { type: 9, name: "Watermelon", radius: 82, color: "#66BB6A", score: 55 },
+        { type: 10, name: "Huge Watermelon", radius: 90, color: "#7986CB", score: 100 }
+    ];
+
+    const GRAVITY = 0.8; 
+    
+    // Using previous settings for 'stickiness' to keep the fruits from bouncing too much
+    const DAMPING_FACTOR = 0.65; 
+    const COLLISION_ELASTICITY = 0.01; 
+    
+    const MAX_FRUIT_TYPE = FRUIT_DATA.length - 1;
+    const DANGER_LINE_Y = 50;
+    const MAX_VELOCITY = 15;
+
+    // --- DOM References ---
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const scoreValueEl = document.getElementById('scoreValue');
+    const nextFruitPreviewEl = document.getElementById('nextFruitPreview');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const finalScoreEl = document.getElementById('finalScore');
+    const themeToggle = document.getElementById('themeToggle');
+    const analyzeButton = document.getElementById('analyzeButton');
+    const analysisOutput = document.getElementById('analysisOutput');
+
+    const WIDTH = canvas.width;
+    const HEIGHT = canvas.height;
+    const BODY = document.body;
+
+    // --- State Variables ---
+    let fruits = [];
+    let currentFruit = null;
+    let score = 0;
+    let isDropping = false;
+    let gameOver = false;
+    let nextFruitType = 0;
+    let dropDebounce = false; 
+
+    // --- Helper Functions ---
+
+    /**
+     * Generates a small fruit for dropping. Uses weighted randomness.
+     */
+    function getWeightedRandomFruitType() {
+        const weights = [10, 10, 5, 3, 1]; 
+        const totalWeight = weights.reduce((a, b) => a + b, 0);
+        let random = Math.random() * totalWeight;
+
+        for (let i = 0; i < weights.length; i++) {
+            random -= weights[i];
+            if (random < 0) {
+                return i;
+            }
+        }
+        return 0; // Fallback to Cherry
+    }
+
+    /**
+     * Fruit Class for managing individual fruit state and physics properties.
+     */
+    class Fruit {
+        constructor(x, y, type) {
+            const data = FRUIT_DATA[type];
+            this.x = x;
+            this.y = y;
+            this.vx = 0; 
+            this.vy = 0; 
+            this.radius = data.radius;
+            this.type = type;
+            this.color = data.color;
+            this.name = data.name;
+            this.mass = Math.PI * this.radius * this.radius; 
+            this.mergeCandidate = false; 
+        }
+
+        /**
+         * Applies gravity and updates position based on current velocity.
+         */
+        updatePosition() {
+            // Apply gravity 
+            this.vy = Math.min(this.vy + GRAVITY, MAX_VELOCITY);
+
+            // Update position
+            this.x += this.vx;
+            this.y += this.vy;
+
+            // Simple friction/air resistance
+            this.vx *= 0.999;
+            this.vy *= 0.999;
+        }
+
+        /**
+         * Checks and resolves collisions with the bucket walls and floor.
+         */
+        checkWallCollision() {
+            // Check right wall
+            if (this.x + this.radius > WIDTH) {
+                this.x = WIDTH - this.radius;
+                this.vx *= -DAMPING_FACTOR; 
+            }
+            // Check left wall
+            if (this.x - this.radius < 0) {
+                this.x = this.radius;
+                this.vx *= -DAMPING_FACTOR;
+            }
+
+            // Check floor
+            if (this.y + this.radius > HEIGHT) {
+                this.y = HEIGHT - this.radius;
+                this.vy *= -DAMPING_FACTOR;
+                this.vx *= DAMPING_FACTOR; 
+            }
+
+            // Prevent going above the top
+            if (this.y - this.radius < 0) {
+                this.y = this.radius;
+                this.vy = 0;
+            }
+        }
+
+        /**
+         * Draws the fruit on the canvas with custom graphics based on its type.
+         */
+        draw() {
+            const x = this.x;
+            const y = this.y;
+            const r = this.radius;
+
+            // 1. Draw base fruit shape (circle)
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2, false);
+            
+            // Create a radial gradient for depth
+            const baseGradient = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r * 1.2);
+            baseGradient.addColorStop(0, adjustColor(this.color, 20)); // Lighter center
+            baseGradient.addColorStop(1, adjustColor(this.color, -30)); // Darker edges
+            ctx.fillStyle = baseGradient;
+            ctx.fill();
+
+            // 2. Custom Drawing for different fruit types
+            switch (this.type) {
+                case 0: // Cherry - Simple with reflection
+                    this.drawReflection(x, y, r);
+                    this.drawStem(x, y, r * 0.05, r * 0.6); 
+                    break;
+                case 1: // Strawberry - Seeds
+                    this.drawReflection(x, y, r);
+                    this.drawSeeds(x, y, r, "#FFEB3B"); 
+                    break;
+                case 2: // Grape - Cluster of small circles (only draw main circle for physics, but add visual texture)
+                    this.drawReflection(x, y, r);
+                    this.drawTexture(x, y, r, 0.05, "#7E57C2"); 
+                    break;
+                case 3: // Orange - Dimpled texture
+                    this.drawDimples(x, y, r);
+                    this.drawStem(x, y, r * 0.04, r * 0.5);
+                    this.drawReflection(x, y, r);
+                    break;
+                case 4: // Apple - Stem and bite mark effect (dark indentation)
+                    this.drawStem(x, y, r * 0.06, r * 0.5, 'brown');
+                    this.drawIndentation(x, y, r);
+                    this.drawReflection(x, y, r);
+                    break;
+                case 5: // Pear - Green with slight yellow gradient and small stem
+                    this.drawStem(x, y, r * 0.05, r * 0.4, '#8D6E63');
+                    this.drawReflection(x, y, r);
+                    break;
+                case 6: // Peach - Fuzzy gradient
+                    const fuzzyGradient = ctx.createRadialGradient(x, y, r * 0.1, x, y, r);
+                    fuzzyGradient.addColorStop(0, '#FFAB91');
+                    fuzzyGradient.addColorStop(0.5, '#FF8A65');
+                    fuzzyGradient.addColorStop(1, '#D32F2F'); 
+                    ctx.fillStyle = fuzzyGradient;
+                    ctx.fill();
+                    this.drawReflection(x, y, r);
+                    break;
+                case 7: // Pineapple - Diamond/Scale pattern
+                    this.drawScales(x, y, r);
+                    this.drawReflection(x, y, r);
+                    break;
+                case 8: // Melon - Mesh pattern
+                    this.drawMesh(x, y, r);
+                    this.drawReflection(x, y, r);
+                    break;
+                case 9: // Watermelon - Stripes and interior color
+                    this.drawStripes(x, y, r);
+                    this.drawReflection(x, y, r);
+                    this.drawSeeds(x, y, r * 0.7, "#333333", 8); 
+                    break;
+                case 10: // Huge Watermelon - Glowing / Special effect
+                    this.drawStripes(x, y, r);
+                    this.drawSeeds(x, y, r * 0.7, "#333333", 10); 
+                    this.drawGlow(x, y, r);
+                    break;
+            }
+
+            // 3. Draw outline (for separation)
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+
+        // --- CUSTOM DRAWING METHODS ---
+
+        drawReflection(x, y, r) {
+            // Adds a light highlight for a 3D, glossy look
+            const highlightRadius = r * 0.4;
+            const highlightGradient = ctx.createRadialGradient(
+                x - r * 0.3, y - r * 0.4, r * 0.1,
+                x - r * 0.2, y - r * 0.3, highlightRadius
+            );
+            highlightGradient.addColorStop(0, 'rgba(255, 255, 255, 0.9)');
+            highlightGradient.addColorStop(1, 'rgba(255, 255, 255, 0.0)');
+
+            ctx.fillStyle = highlightGradient;
+            ctx.beginPath();
+            ctx.arc(x - r * 0.3, y - r * 0.4, highlightRadius, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        
+        drawStem(x, y, width, length, color = '#8B4513') {
+            ctx.fillStyle = color;
+            ctx.fillRect(x - width / 2, y - this.radius, width, -length);
+        }
+
+        drawSeeds(x, y, r, color, count = 12) {
+            ctx.fillStyle = color;
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 / count) * i + Math.random() * 0.5;
+                const dist = r * 0.5 + Math.random() * r * 0.2;
+                const seedX = x + Math.cos(angle) * dist;
+                const seedY = y + Math.sin(angle) * dist;
+                ctx.beginPath();
+                ctx.arc(seedX, seedY, r * 0.03, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        
+        drawTexture(x, y, r, alpha, color) {
+            ctx.save();
+            ctx.clip(); 
+            ctx.fillStyle = color;
+            ctx.globalAlpha = alpha;
+
+            // Draw many small circles for a bumpy texture
+            for (let i = 0; i < 40; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const dist = Math.random() * r * 0.9;
+                const dotX = x + Math.cos(angle) * dist;
+                const dotY = y + Math.sin(angle) * dist;
+                ctx.beginPath();
+                ctx.arc(dotX, dotY, r * 0.02, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+            ctx.globalAlpha = 1.0;
+        }
+
+        drawDimples(x, y, r) {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+            for (let i = 0; i < 20; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const dist = Math.random() * r * 0.8;
+                const dimpleX = x + Math.cos(angle) * dist;
+                const dimpleY = y + Math.sin(angle) * dist;
+                ctx.beginPath();
+                ctx.arc(dimpleX, dimpleY, r * 0.03, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        
+        drawIndentation(x, y, r) {
+            // Dark indentation/dimple near the stem area (for Apple)
+            const indentationGradient = ctx.createRadialGradient(
+                x, y - r * 0.8, r * 0.05,
+                x, y - r * 0.7, r * 0.3
+            );
+            indentationGradient.addColorStop(0, 'rgba(0, 0, 0, 0.3)');
+            indentationGradient.addColorStop(1, 'rgba(0, 0, 0, 0.0)');
+
+            ctx.fillStyle = indentationGradient;
+            ctx.beginPath();
+            ctx.arc(x, y - r * 0.7, r * 0.3, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        drawStripes(x, y, r) {
+            ctx.save();
+            ctx.clip(); // Clip drawing to the circle boundary
+
+            ctx.strokeStyle = '#388E3C'; // Darker green for stripes
+            ctx.lineWidth = r * 0.1;
+            ctx.globalAlpha = 0.5;
+
+            // Draw vertical stripes
+            for (let i = -2; i <= 2; i++) {
+                ctx.beginPath();
+                ctx.moveTo(x + r * 0.4 * i, y - r);
+                ctx.lineTo(x + r * 0.4 * i, y + r);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+            ctx.globalAlpha = 1.0;
+        }
+
+        drawScales(x, y, r) {
+            ctx.save();
+            ctx.clip(); 
+
+            ctx.strokeStyle = adjustColor(this.color, -30);
+            ctx.lineWidth = r * 0.03;
+
+            // Draw diagonal grid for a scale effect (for Pineapple)
+            for (let i = -r * 2; i <= r * 2; i += r * 0.3) {
+                ctx.beginPath();
+                // Diagonal 1
+                ctx.moveTo(x - r, y + i - r);
+                ctx.lineTo(x + r, y + i + r);
+                ctx.stroke();
+
+                // Diagonal 2
+                ctx.beginPath();
+                ctx.moveTo(x + r, y + i - r);
+                ctx.lineTo(x - r, y + i + r);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+            ctx.globalAlpha = 1.0;
+        }
+
+        drawMesh(x, y, r) {
+            ctx.save();
+            ctx.clip(); 
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+            ctx.lineWidth = r * 0.03;
+
+            // Draw horizontal and vertical lines in a grid pattern (for Melon)
+            for (let i = -r; i <= r; i += r * 0.2) {
+                // Vertical lines
+                ctx.beginPath();
+                ctx.moveTo(x + i, y - r);
+                ctx.lineTo(x + i, y + r);
+                ctx.stroke();
+
+                // Horizontal lines
+                ctx.beginPath();
+                ctx.moveTo(x - r, y + i);
+                ctx.lineTo(x + r, y + i);
+                ctx.stroke();
+            }
+
+            ctx.restore();
+            ctx.globalAlpha = 1.0;
+        }
+
+        drawGlow(x, y, r) {
+            // Adds a purple glowing shadow for the final fruit
+            ctx.save();
+            ctx.shadowBlur = 30;
+            ctx.shadowColor = 'var(--overlay-text)'; // Use overlay text color for glow
+            ctx.fillStyle = this.color;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2, false);
+            ctx.fill();
+            ctx.restore();
+        }
+    }
+    
+    /**
+     * Utility function to lighten or darken a hex color.
+     */
+    function adjustColor(hex, lum) {
+        // validate hex string
+        hex = String(hex).replace(/[^0-9a-f]/gi, '');
+        if (hex.length < 6) {
+            hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+        }
+        lum = lum || 0;
+
+        // convert to decimal and change luminosity
+        let rgb = "#", c, i;
+        for (i = 0; i < 3; i++) {
+            c = parseInt(hex.substr(i * 2, 2), 16);
+            c = Math.round(Math.min(255, Math.max(0, c + lum)));
+            rgb += ("00" + c.toString(16)).substr(c.toString(16).length);
+        }
+
+        return rgb;
+    }
+
+    /**
+     * Core function for collision detection, resolution, and merging.
+     */
+    function resolveCollisions() {
+        for (let i = 0; i < fruits.length; i++) {
+            const fruitA = fruits[i];
+            
+            for (let j = i + 1; j < fruits.length; j++) {
+                const fruitB = fruits[j];
+
+                const dx = fruitB.x - fruitA.x;
+                const dy = fruitB.y - fruitA.y;
+                const distanceSq = dx * dx + dy * dy;
+                const sumRadii = fruitA.radius + fruitB.radius;
+                const sumRadiiSq = sumRadii * sumRadii;
+
+                // 1. Broad Phase Detection: Check for overlap
+                if (distanceSq < sumRadiiSq) {
+                    const distance = Math.sqrt(distanceSq);
+                    
+                    // --- 1a. Merge Check (INSTANT MERGE) ---
+                    if (fruitA.type === fruitB.type && fruitA.type < MAX_FRUIT_TYPE) {
+                        
+                        // Condition changed: simply check if they are overlapping
+                        fruitA.mergeCandidate = true;
+                        fruitB.mergeCandidate = true;
+                        
+                        const newType = fruitA.type + 1;
+                        // Calculate center for new fruit based on mass
+                        const newX = (fruitA.x * fruitA.mass + fruitB.x * fruitB.mass) / (fruitA.mass + fruitB.mass);
+                        const newY = (fruitA.y * fruitA.mass + fruitB.y * fruitB.mass) / (fruitA.mass + fruitB.mass);
+                        const newFruit = new Fruit(newX, newY, newType);
+                        
+                        // Combine momentum 
+                        newFruit.vx = (fruitA.vx * fruitA.mass + fruitB.vx * fruitB.mass) / newFruit.mass;
+                        newFruit.vy = (fruitA.vy * fruitA.mass + fruitB.vy * fruitB.mass) / newFruit.mass;
+                        
+                        fruits.push(newFruit);
+                        score += FRUIT_DATA[fruitA.type].score;
+                        scoreValueEl.textContent = score;
+
+                        // Break the inner loop since fruitA and fruitB are now marked for deletion
+                        break; 
+                    }
+
+
+                    // --- 1b. Overlap Resolution (Pushing apart) ---
+                    const overlap = sumRadii - distance;
+                    const normalX = dx / distance;
+                    const normalY = dy / distance;
+
+                    const totalInvMass = 1 / fruitA.mass + 1 / fruitB.mass;
+                    const massRatioA = (1 / fruitA.mass) / totalInvMass;
+                    const massRatioB = (1 / fruitB.mass) / totalInvMass;
+
+                    // Move fruits apart proportional to their inverse mass
+                    if (!isNaN(massRatioA)) { fruitA.x -= normalX * overlap * massRatioA * 0.5; fruitA.y -= normalY * overlap * massRatioA * 0.5; }
+                    if (!isNaN(massRatioB)) { fruitB.x += normalX * overlap * massRatioB * 0.5; fruitB.y += normalY * overlap * massRatioB * 0.5; }
+                    
+                    
+                    // --- 1c. Impulse Response (Bouncing) ---
+                    const relativeVX = fruitB.vx - fruitA.vx;
+                    const relativeVY = fruitB.vy - fruitA.vy;
+
+                    const velocityAlongNormal = relativeVX * normalX + relativeVY * normalY;
+
+                    if (velocityAlongNormal > 0) continue;
+
+                    const j = -(1 + COLLISION_ELASTICITY) * velocityAlongNormal / totalInvMass;
+
+                    const impulseX = j * normalX;
+                    const impulseY = j * normalY;
+
+                    if (!isNaN(impulseX)) { fruitA.vx -= impulseX / fruitA.mass; fruitA.vy -= impulseY / fruitA.mass; }
+                    if (!isNaN(impulseX)) { fruitB.vx += impulseX / fruitB.mass; fruitB.vy += impulseY / fruitB.mass; }
+                }
+            }
+        }
+        
+        // Remove merged fruits in a separate pass
+        fruits = fruits.filter(f => !f.mergeCandidate);
+    }
+
+    /**
+     * Main update loop for physics simulation.
+     */
+    function update() {
+        if (gameOver) return;
+
+        // 1. Current Fruit Logic (Placement phase)
+        if (currentFruit && !isDropping) {
+            currentFruit.y = currentFruit.radius;
+            currentFruit.vx = 0;
+            currentFruit.vy = 0;
+            currentFruit.checkWallCollision();
+        }
+
+        // 2. Physics Integration & Boundary Checks for all dropped fruits
+        for (const fruit of fruits) {
+            fruit.updatePosition();
+            fruit.checkWallCollision();
+        }
+
+        // 3. Collision Resolution (Increased passes for stability)
+        for (let k = 0; k < 12; k++) { 
+            resolveCollisions();
+        }
+
+        // 4. Game Over Check
+        for (const fruit of fruits) {
+            // Check if fruit's center is above the danger line and it has settled (low velocity)
+            if (fruit.y - fruit.radius < DANGER_LINE_Y && fruit.vy < 0.2 && fruit.y > fruit.radius) {
+                 gameOver = true;
+                 break;
+            }
+        }
+
+        if (gameOver) {
+            endGame();
+        }
+    }
+
+    /**
+     * Main rendering loop using Canvas API.
+     */
+    function draw() {
+        ctx.clearRect(0, 0, WIDTH, HEIGHT);
+
+        // Draw Danger Line
+        // Use standard CSS color lookup, which respects dark mode
+        ctx.strokeStyle = var2('danger-color');
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, DANGER_LINE_Y);
+        ctx.lineTo(WIDTH, DANGER_LINE_Y);
+        ctx.stroke();
+
+        // Draw all dropped fruits
+        for (const fruit of fruits) {
+            fruit.draw();
+        }
+
+        // Draw the current fruit (if it exists and hasn't been dropped)
+        if (currentFruit) {
+            // Draw placement line
+            ctx.fillStyle = currentFruit.color;
+            ctx.globalAlpha = 0.4; 
+            ctx.fillRect(currentFruit.x - 1, DANGER_LINE_Y, 2, HEIGHT);
+            ctx.globalAlpha = 1.0;
+
+            // Draw the fruit itself (no glow/special effects when floating)
+            currentFruit.draw();
+        }
+    }
+
+    /**
+     * The game loop driven by requestAnimationFrame.
+     */
+    let lastTime = 0;
+    function gameLoop(time) {
+        if (time - lastTime > 1000 / 60) {
+            update();
+            draw();
+            lastTime = time;
+        }
+
+        if (!gameOver) {
+            requestAnimationFrame(gameLoop);
+        }
+    }
+
+    /**
+     * Event handler for moving the placement fruit.
+     */
+    function handleMove(event) {
+        if (gameOver || !currentFruit || isDropping) return;
+
+        const rect = canvas.getBoundingClientRect();
+        let clientX;
+        
+        if (event.touches) {
+            clientX = event.touches[0].clientX;
+        } else {
+            clientX = event.clientX;
+        }
+
+        let newX = clientX - rect.left;
+
+        newX = Math.max(currentFruit.radius, newX);
+        newX = Math.min(WIDTH - currentFruit.radius, newX);
+
+        currentFruit.x = newX;
+    }
+
+    /**
+     * Event handler for dropping the fruit. Uses debounce to prevent rapid fire.
+     */
+    function handleDrop() {
+        if (gameOver || !currentFruit || isDropping || dropDebounce) return;
+
+        isDropping = true;
+        dropDebounce = true;
+        fruits.push(currentFruit);
+        
+        // Debounce to prevent immediate drops
+        setTimeout(() => { dropDebounce = false; }, 200);
+
+        // Wait a short delay before generating the next fruit
+        setTimeout(generateNextFruit, 500); 
+    }
+
+    /**
+     * Generates the next fruit and resets the dropper state.
+     */
+    function generateNextFruit() {
+        if (gameOver) return;
+        
+        const type = nextFruitType;
+        const data = FRUIT_DATA[type];
+        
+        // Create the new fruit at the top center
+        currentFruit = new Fruit(WIDTH / 2, data.radius, type); 
+        isDropping = false;
+        
+        // Determine the next fruit type
+        nextFruitType = getWeightedRandomFruitType();
+        updateNextFruitDisplay();
+    }
+    
+    /**
+     * Updates the UI element showing the fruit next in line.
+     */
+    function updateNextFruitDisplay() {
+        const nextData = FRUIT_DATA[nextFruitType];
+        nextFruitPreviewEl.style.backgroundColor = nextData.color;
+        nextFruitPreviewEl.style.width = nextData.radius * 2 + 'px';
+        nextFruitPreviewEl.style.height = nextData.radius * 2 + 'px';
+        
+        // Scale the preview fruit down only if it's too large to fit the design nicely
+        // Using a fixed size of 60px for the preview area
+        const scaleFactor = 60 / (nextData.radius * 2);
+        nextFruitPreviewEl.style.transform = `scale(${scaleFactor})`; 
+    }
+    
+    /**
+     * Executes the Gemini API call with exponential backoff for retries.
+     */
+    async function fetchWithRetry(url, payload, maxRetries = 3) {
+        let delay = 1000;
+        for (let attempt = 0; attempt < maxRetries; attempt++) {
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                if (response.ok) {
+                    return response.json();
+                } else if (response.status === 429 && attempt < maxRetries - 1) {
+                    // Too many requests, retry
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2; // Exponential backoff
+                } else {
+                    const errorText = await response.text();
+                    throw new Error(`API call failed with status ${response.status}: ${errorText}`);
+                }
+            } catch (error) {
+                if (attempt === maxRetries - 1) throw error;
+                await new Promise(resolve => setTimeout(resolve, delay));
+                delay *= 2;
+            }
+        }
+    }
+
+    /**
+     * Calls Gemini to analyze the game results and provide strategy advice.
+     */
+    async function analyzeGameResults() {
+        analyzeButton.disabled = true;
+        analyzeButton.innerHTML = '<span class="loading-spinner"></span> Analyzing...';
+        analysisOutput.classList.add('hidden');
+        analysisOutput.style.display = 'block'; // Ensure it can transition back in
+
+        const maxFruitAchieved = fruits.reduce((max, fruit) => Math.max(max, fruit.type), -1);
+        const maxFruitName = maxFruitAchieved !== -1 ? FRUIT_DATA[maxFruitAchieved].name : "None";
+        const totalFruits = fruits.length;
+
+        const systemPrompt = "You are a witty, insightful, and slightly sarcastic physics coach for a fruit merging game (like Suika Game). Provide a concise, fun, single-paragraph analysis (max 50 words) of the player's game, focusing on their score, their max merged fruit, and a single, specific tip for their next game. Use a playful, encouraging tone.";
+        
+        const userQuery = `I just finished a game. My Final Score was ${score}. I successfully merged up to a ${maxFruitName} (${maxFruitAchieved} out of ${MAX_FRUIT_TYPE}). There were ${totalFruits} fruits on the screen. What is my biggest mistake and one strategy tip?`;
+
+        const payload = {
+            contents: [{ parts: [{ text: userQuery }] }],
+            systemInstruction: {
+                parts: [{ text: systemPrompt }]
+            },
+            tools: [{ "google_search": {} }] 
+        };
+
+        try {
+            const result = await fetchWithRetry(API_URL, payload);
+
+            const generatedText = result?.candidates?.[0]?.content?.parts?.[0]?.text || 
+                                 "Analysis failed. The fruits are too cryptic for the AI today.";
+            
+            analysisOutput.textContent = generatedText;
+            analysisOutput.classList.remove('hidden');
+
+        } catch (error) {
+            console.error("Gemini API Error:", error);
+            analysisOutput.textContent = "Oops! The AI got squashed. Check the console for errors and try restarting the game.";
+            analysisOutput.classList.remove('hidden');
+        } finally {
+            analyzeButton.disabled = false;
+            analyzeButton.innerHTML = '✨ Get Strategy Critique';
+        }
+    }
+
+    /**
+     * End the game and show the overlay.
+     */
+    function endGame() {
+        gameOver = true;
+        finalScoreEl.textContent = score;
+        gameOverOverlay.style.display = 'flex';
+        currentFruit = null; 
+        
+        // Reset analysis state for a new game over screen
+        analysisOutput.classList.add('hidden');
+        analyzeButton.style.display = 'block';
+        analyzeButton.innerHTML = '✨ Get Strategy Critique';
+    }
+
+    /**
+     * Starts/restarts the entire game state.
+     */
+    function initGame() {
+        fruits = [];
+        score = 0;
+        gameOver = false;
+        isDropping = false;
+        dropDebounce = false;
+        scoreValueEl.textContent = 0;
+        gameOverOverlay.style.display = 'none';
+
+        nextFruitType = getWeightedRandomFruitType();
+        generateNextFruit(); 
+
+        requestAnimationFrame(gameLoop);
+    }
+    
+    /**
+     * Utility to safely read CSS variables in JS for canvas drawing
+     */
+    function var2(cssVariable) {
+        return getComputedStyle(document.documentElement).getPropertyValue(`--${cssVariable}`);
+    }
+    
+    // --- THEME LOGIC ---
+
+    /**
+     * Toggles between dark and light mode.
+     */
+    function toggleTheme() {
+        const isDark = BODY.classList.toggle('dark-mode');
+        localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        themeToggle.textContent = isDark ? '☀️' : '🌙';
+    }
+
+    /**
+     * Loads the theme preference from storage or defaults to system preference.
+     */
+    function loadTheme() {
+        const savedTheme = localStorage.getItem('theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+        if (savedTheme === 'dark' || (savedTheme === null && prefersDark)) {
+            BODY.classList.add('dark-mode');
+            themeToggle.textContent = '☀️';
+        } else {
+            BODY.classList.remove('dark-mode');
+            themeToggle.textContent = '🌙';
+        }
+    }
+
+
+    // --- Setup Listeners and Initialization ---
+    canvas.addEventListener('mousemove', handleMove);
+    canvas.addEventListener('click', handleDrop);
+    canvas.addEventListener('touchmove', function(e) {
+        e.preventDefault();
+        handleMove(e);
+    });
+    canvas.addEventListener('touchend', handleDrop);
+    themeToggle.addEventListener('click', toggleTheme);
+    analyzeButton.addEventListener('click', analyzeGameResults); 
+
+    window.gameInstance = { initGame }; 
+
+    // Initial load sequence
+    loadTheme();
+    initGame();
+
+})();
+</script>
+
+</body>
+</html>
